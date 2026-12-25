@@ -101,3 +101,5 @@ Newest first. Each entry: what was decided, why, and what is permanent.
 - **Footers:** every public page links Privacy Policy, Terms and Delete account (`luno-privacy-policy.html#delete-account`).
 - **Lighthouse (mobile, local server, 2026-10-17):** both pages 100 / 100 / 100 / 100
   (performance / accessibility / best practices / SEO).
+
+- **2026-12-25, founder links:** TikTok corrected to `https://www.tiktok.com/@drallysaidtz` on the founder page and the home page (link and Person `sameAs`). The old `@drallysaid` is not Ally's account; `@drallysaidtz` is (checked on TikTok). Founder page gains YouTube (`@drallysaidtz`), ORCID (0009-0006-1135-6100) and Google Scholar (user vaVLFG8AAAAJ), as text pills like Upwork, and all three join `sameAs` on both pages. The founder page is the hub the EMD Survival apps link to as Portfolio.
