@@ -31,7 +31,10 @@
   const text = () => { const v = Object.fromEntries(ids.map((i) => [i, $(i).value.trim()])), g = [v.g1, v.g2, v.g3].filter(Boolean); return `Hello,\n\n${v.nm ? `My name is ${v.nm}. ` : ''}I am a ${v.who}. I want to arrive in ${v.month} and stay for ${v.weeks}.\n${g.length ? `\nWhen I fly home, I will be able to:\n${g.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n` : ''}${v.q ? `\nMy question: ${v.q}\n` : ''}\nI understand that you are still setting up.`; };
   const REG = { 'qualified doctor': 'Zanzibar Medical Council', 'qualified nurse or midwife': 'Zanzibar Nurses and Midwives Council' };
   const reg = () => { const c = REG[$('who').value], w = $('weeks').value; $('reg').hidden = !c; $('reg').textContent = c ? `You must register with the ${c} before you treat anyone here. ${/two|three/.test(w) ? `With ${w}, that has to be finished before you fly, so write early.` : 'Start it with the papers, before you buy the flight.'}` : ''; };
-  const plan = () => { reg(); const m = $('month').selectedIndex; for (const b of [8, 7, 6, 0]) $('m' + b).textContent = M[(m - b + 12) % 12]; $('docs').textContent = DOCS[$('who').value]; $('letter').textContent = text(); for (const i of ['g1', 'g2', 'g3']) { $(i).style.height = 'auto'; $(i).style.height = $(i).scrollHeight + 'px'; } $('copy').querySelector('span').textContent = 'Copy my letter'; fit(); };
+  /* ---- what others will charge: visa, government insurance and hospital, for the weeks in the plan ---- */
+  const WK = { 'two weeks': 2, 'three weeks': 3, 'four weeks': 4, 'six weeks': 6, 'eight weeks': 8, 'twelve weeks': 12 }, VISA = 50, COVER = 44, WARD = 100;
+  const cost = () => { const w = WK[$('weeks').value], pro = !/student/.test($('who').value); $('cw').textContent = $('weeks').value; $('ch').textContent = '$' + (WARD * w).toLocaleString('en-US'); $('cv').textContent = (pro ? 'from ' : '') + '$' + VISA; $('cvt').textContent = pro ? 'The kind depends on your work here, so ask us first' : 'Student visa, for training of up to 90 days'; $('cc').hidden = !REG[$('who').value]; $('ct').textContent = (pro ? 'from $' : 'about $') + (VISA + COVER + WARD * w).toLocaleString('en-US'); };
+  const plan = () => { reg(); const m = $('month').selectedIndex; for (const b of [8, 7, 6, 0]) $('m' + b).textContent = M[(m - b + 12) % 12]; $('docs').textContent = DOCS[$('who').value]; cost(); $('letter').textContent = text(); for (const i of ['g1', 'g2', 'g3']) { $(i).style.height = 'auto'; $(i).style.height = $(i).scrollHeight + 'px'; } $('copy').querySelector('span').textContent = 'Copy my letter'; fit(); };
   ids.forEach((i) => $(i).addEventListener('input', plan)); addEventListener('resize', plan); document.fonts?.ready.then(plan);
   const to = $('to'), ways = [];
   if (to.dataset.wa) ways.push(['Send on WhatsApp', () => `https://wa.me/${to.dataset.wa}?text=${encodeURIComponent(text())}`]);
@@ -39,9 +42,18 @@
   if (ways.length) { to.textContent = ''; for (const [name, href] of ways) { const a = document.createElement('a'); a.textContent = name; a.href = href(); a.rel = 'noopener'; a.style.cssText = 'display:block;font-weight:800;padding:8px 0'; a.addEventListener('click', () => { a.href = href(); }); to.append(a); } }
   $('copy').addEventListener('click', async () => { const l = $('copy').querySelector('span'); try { await navigator.clipboard.writeText(text()); l.textContent = 'Copied'; } catch { const s = getSelection(), r = document.createRange(); r.selectNodeContents($('letter')); s.removeAllRanges(); s.addRange(r); l.textContent = 'Selected, now copy it'; } });
 
+  /* ---- one page to print and sign. A page shown inside another site may not print, so there the button stays away ---- */
+  if (window.top === window) { $('print').hidden = false; $('print').addEventListener('click', () => {
+    const e = (t, x, c) => { const n = document.createElement(t); if (x) n.textContent = x; (c || []).forEach((k) => n.append(k)); return n; }, v = (i) => $(i).value.trim(), P = $('paper'); P.textContent = '';
+    const row = (a, b) => e('tr', '', [e('td', a), e('td', b)]);
+    P.append(e('small', 'Global Clinical Exchange, Zanzibar'), e('h1', 'Training plan'), e('p', `${v('nm') ? v('nm') + '. ' : ''}${v('who')[0].toUpperCase() + v('who').slice(1)}. Arriving in ${v('month')}, for ${v('weeks')}.`),
+      e('h2', 'When I fly home, I will be able to'), e('ol', '', [v('g1'), v('g2'), v('g3')].filter(Boolean).map((g) => e('li', g, [e('i', 'Reached on (date):                                   Supervisor’s initials:')]))),
+      e('h2', 'Agreed by'), e('table', '', [row('Student, name and signature', 'Date'), row('University, name and signature', 'Date'), row('Supervisor in Zanzibar, name and signature', 'Date')]),
+      e('h2', 'Hours'), e('table', '', [row('Hours on the ward, in total', 'Supervisor’s signature')]), e('p', ''), e('small', 'This is a draft for discussion. It is not an acceptance: only a written yes from the hospital is.')); print(); }); }
+
   const asks = all('#ask button');
   asks.forEach((b, i) => { const r = rnd(i * 77 + 5), j = () => r() * 3 - 1.5; b.prepend(svg('0 0 60 60', `<path d="M${8 + j()} ${9 + j()}L${52 + j()} ${8 + j()}L${51 + j()} ${52 + j()}L${8 + j()} ${51 + j()}Z" stroke="#171d40" stroke-width="3"/><path class="tick" d="M14 ${31 + j()}Q22 38 27 ${46 + j()}Q36 22 ${58 + j()} 4"/>`)); b.addEventListener('click', () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); count(); }); });
-  const count = () => { const n = asks.filter((b) => b.getAttribute('aria-pressed') === 'true').length; $('seen').textContent = n === 4 ? 'All four in your hand. Now you can decide.' : n ? `${['', 'One', 'Two', 'Three'][n]} of four in your hand.` : 'Use this list with us, and with anyone else you are talking to.'; };
+  const count = () => { const n = asks.filter((b) => b.getAttribute('aria-pressed') === 'true').length; $('seen').textContent = n === asks.length ? 'All five in your hand. Now you can decide.' : n ? `${['', 'One', 'Two', 'Three', 'Four'][n]} of five in your hand.` : 'Use this list with us, and with anyone else you are talking to.'; };
 
   /* ---- paint over the real pictures, wiped away with a brush when you reach them ---- */
   const BLEED = .075, film = $('house-film'), roll = $('roll');
@@ -156,5 +168,6 @@
   const boot = (d) => { if (d?.v) { ids.forEach((i) => { if (d.v[i] != null) $(i).value = d.v[i]; }); asks.forEach((b, i) => b.setAttribute('aria-pressed', !!d.a?.[i])); count(); } plan(); };
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ v: Object.fromEntries(ids.map((i) => [i, $(i).value])), a: asks.map((b) => b.getAttribute('aria-pressed') === 'true') }));
   hot?.ready ? hot.ready(boot) : boot(hot?.data);
+  const bar = $('bar'), away = new Set(); new IntersectionObserver((es) => { for (const x of es) x.isIntersecting ? away.add(x.target.id) : away.delete(x.target.id); bar.classList.toggle('on', !away.size); }).observe($('now')); new IntersectionObserver((es) => { for (const x of es) x.isIntersecting ? away.add(x.target.id) : away.delete(x.target.id); bar.classList.toggle('on', !away.size); }).observe($('write'));
   tell(); setInterval(() => picked == null && tell(), 15e3); size(); kick();
 })();
